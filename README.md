@@ -278,25 +278,6 @@ Two tools: **Gemini (Antigravity)** and **OpenAI Codex**.
 - Pure functions were written test-first. The failing test came before the code.
 - Every claim in this README was checked by running the code, not by trusting the model.
 
-### One suggestion that was wrong
-
-The AI wrote the retrieval ranking using reciprocal rank fusion with `k = 60`, with a
-comment saying "60 is the usual default". That is the constant from the RRF paper, and it
-is wrong for a corpus this small.
-
-RRF scores a document as `1 / (k + rank)`. With `k = 60` and only 41 citable chunks,
-every score lands between `1/60` and `1/101`. So every document scores almost the same,
-and moving up one rank changes the score by about 0.3%. The ranking code ran on every
-query and changed nothing.
-
-It was only caught while fixing Bug 1: the correct document moved from rank 5 to rank 4,
-and printing the raw scores showed why so little had changed. The real fix was query
-expansion, which changes the ranks themselves instead of nudging a flat score.
-
-Because of this, `bm25.test.ts` now tests each scoring layer separately. A layer that
-silently does nothing is invisible unless a test checks it on its own.
-
----
 
 ## Demo
 
