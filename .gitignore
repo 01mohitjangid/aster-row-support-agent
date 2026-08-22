@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.local
+logs/
+*.log
+traces/
+.DS_Store
+.claude/
+
+# Derived retrieval index. Rebuild with `npm run index`.
+# The conflict registry is small and deterministic, so it stays in the repo.
+index/corpus-index.json
