@@ -1,0 +1,18 @@
+[
+  {
+    "id": "breeze-tumbler-dishwasher",
+    "triggers": [
+      "dishwasher",
+      "tumbler wash",
+      "tumbler clean",
+      "tumbler care",
+      "breeze tumbler"
+    ],
+    "sources": [
+      "11-product-care.md#breeze-tumbler",
+      "12-breeze-tumbler-product-card.md#cleaning"
+    ],
+    "summary": "Two current official documents disagree about how the Breeze Tumbler may be cleaned. 11-product-care.md (Breeze Tumbler) says the stainless-steel body should be hand-washed and only the lid is dishwasher safe. 12-breeze-tumbler-product-card.md (Cleaning) says all components are dishwasher safe on the top rack.",
+    "safest_interim": "Until a specialist confirms, hand-wash the stainless-steel body and put only the lid on the top rack. That is safe under either document."
+  }
+]
