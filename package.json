@@ -1,0 +1,32 @@
+{
+  "name": "aster-row-support-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A grounded RAG support agent for Aster & Row with deterministic source-authority control, a privacy-safe order lookup tool, and a category-scored evaluation suite.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "index": "tsx src/scripts/buildIndex.ts",
+    "conflicts": "tsx src/scripts/buildConflicts.ts",
+    "chat": "tsx src/cli.ts",
+    "demo": "tsx src/scripts/demo.ts",
+    "probe:retrieval": "tsx src/scripts/retrievalProbe.ts",
+    "eval": "tsx evaluation/run.ts",
+    "eval:offline": "tsx evaluation/offline.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "gray-matter": "^4.0.3",
+    "openai": "^4.77.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}
