@@ -1,0 +1,21 @@
+{
+  "snapshot_at": "2026-03-01T00:00:00Z",
+  "orders": [
+    {
+      "order_id": "ORD-7001",
+      "customer": { "name": "Fixture Person", "email": "fixture@example.test", "shipping_address": "1 Fixture Lane" },
+      "membership_tier": "standard",
+      "items": [{ "sku": "FIX-TURE-01", "name": "Fixture Item", "quantity": 1, "final_sale": false }],
+      "placed_at": "2026-02-01T00:00:00Z",
+      "status": "shipped",
+      "status_updated_at": "2026-02-02T00:00:00Z",
+      "shipped_at": "2026-02-02T00:00:00Z",
+      "delivered_at": null,
+      "carrier": "Fixture Carrier",
+      "tracking_number": "FIXTURE123",
+      "estimated_delivery": "2026-02-09",
+      "customer_safe_message": "Fixture order is on its way.",
+      "internal": { "risk_score": 1, "warehouse_note": "fixture note", "support_tags": ["fixture"] }
+    }
+  ]
+}
