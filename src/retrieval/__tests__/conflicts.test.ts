@@ -21,8 +21,6 @@ describe('detectCorpusConflicts', () => {
   });
 
   it('never raises a conflict from a superseded or unapproved document', () => {
-    // The legacy 45-day policy and the 60-day migration scratchpad contradict the
-    // current policy, but neither is authoritative, so neither is a real conflict.
     const found = detectCorpusConflicts(chunks);
     const allFiles = found.flatMap((c) => c.sources.map((s) => s.split('#')[0]));
     expect(allFiles).not.toContain('02-returns-policy-legacy.md');

@@ -6,7 +6,6 @@ import type {
 } from 'openai/resources/chat/completions';
 import { requireApiKey, runtimeConfig } from '../config/env.js';
 
-/** Read lazily: `.env` is loaded by an entry point, which may run after this import. */
 export function chatModel(): string {
   return runtimeConfig().chatModel;
 }
@@ -20,7 +19,6 @@ export function openai(): OpenAI {
   return client;
 }
 
-/** Test seam: drop the memoised client when the environment changes. */
 export function resetClient(): void {
   client = null;
 }
@@ -31,13 +29,6 @@ export interface ChatOptions {
   jsonMode?: boolean;
 }
 
-/**
- * True only when the API rejected the `response_format` parameter itself.
- *
- * The retry below used to fire on *any* thrown error, which turned a 429 into
- * two immediate calls with no backoff and reported a 401 as whichever error the
- * second attempt happened to produce.
- */
 export function isResponseFormatRejection(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as { status?: number; param?: string; message?: string };
@@ -46,13 +37,6 @@ export function isResponseFormatRejection(err: unknown): boolean {
   return typeof e.message === 'string' && /response_format/i.test(e.message);
 }
 
-/**
- * One chat completion at temperature 0.
- *
- * JSON mode is requested when asked for, but the caller must still parse
- * defensively: not every model honours it alongside tool calling, and a tool
- * call legitimately returns no content at all.
- */
 export async function chat(opts: ChatOptions) {
   const body: ChatCompletionCreateParamsNonStreaming = {
     model: chatModel(),
@@ -66,9 +50,6 @@ export async function chat(opts: ChatOptions) {
     const res = await openai().chat.completions.create(body);
     return res.choices[0];
   } catch (err) {
-    // Some models reject response_format together with tools. Retry without it,
-    // but only for that specific rejection: a rate limit or a bad key must
-    // surface as itself rather than be spent twice and reported as the retry.
     if (opts.jsonMode && isResponseFormatRejection(err)) {
       delete body.response_format;
       const res = await openai().chat.completions.create(body);
@@ -85,11 +66,6 @@ export interface AgentJson {
   handoff_reason: string;
 }
 
-/**
- * Parse the model's JSON reply without trusting it to be well formed.
- * If it is not JSON at all, the raw text is still shown to the customer and
- * the sources line is recovered by hand, so a format slip never loses an answer.
- */
 export function parseAgentJson(raw: string | null | undefined): AgentJson {
   const text = (raw ?? '').trim();
   if (!text) return { answer: '', sources: [], handoff: false, handoff_reason: '' };
@@ -110,7 +86,6 @@ export function parseAgentJson(raw: string | null | undefined): AgentJson {
         };
       }
     } catch {
-      // fall through to the plain-text path
     }
   }
 

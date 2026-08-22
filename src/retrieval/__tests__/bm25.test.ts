@@ -35,8 +35,6 @@ describe('Bm25 over the real corpus', () => {
   });
 
   it('documents the known weakness that fusion exists to correct', () => {
-    // "backpack" is rare, so BM25 alone lets a two-word care-guide heading beat
-    // the returns policy. Retriever.search corrects this; see retriever.test.ts.
     expect(best('How long do I have to return a backpack?').file).toBe('11-product-care.md');
   });
 
@@ -57,8 +55,6 @@ describe('tokenize — consonant doubling and adverbs', () => {
   const shares = (a: string, b: string) => tokenize(a).some((t) => tokenize(b).includes(t));
 
   it('collides ship / shipping / shipped onto one stem', () => {
-    // Regression: "shipping" stemmed to "shipp" while "ship" stayed "ship", so a
-    // customer asking "do you ship..." shared no token with the shipping policy.
     expect(tokenize('shipping')).toContain('ship');
     expect(tokenize('shipped')).toContain('ship');
     expect(shares('ship', 'shipping')).toBe(true);
@@ -70,7 +66,6 @@ describe('tokenize — consonant doubling and adverbs', () => {
   });
 
   it('does not over-strip a genuine double l, s, or z', () => {
-    // Porter step 1b exempts these: "called" must stay "call", not become "cal".
     expect(tokenize('called')).toContain('call');
     expect(tokenize('call')).toContain('call');
     expect(shares('pass', 'passes')).toBe(true);
@@ -82,8 +77,6 @@ describe('tokenize — consonant doubling and adverbs', () => {
   });
 
   it('leaves a short -ly remainder alone', () => {
-    // Pins the length bound itself: at >= 4 these become "supp" and "comp".
-    // The bound is a tuning constant, and nothing else in the suite notices it.
     expect(tokenize('supply')).toContain('supply');
     expect(tokenize('supply')).not.toContain('supp');
     expect(tokenize('comply')).not.toContain('comp');

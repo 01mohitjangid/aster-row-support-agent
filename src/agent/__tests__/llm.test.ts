@@ -1,12 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isResponseFormatRejection, parseAgentJson } from '../llm.js';
 
-/**
- * The JSON-mode retry used to fire on *any* thrown error, so a 429 became two
- * immediate calls with no backoff and a 401 was reported as whichever error the
- * second attempt produced. Only a rejection of the `response_format` parameter
- * itself should downgrade the request.
- */
 describe('isResponseFormatRejection', () => {
   const err = (status: number, message: string, param?: string) =>
     Object.assign(new Error(message), { status, param });

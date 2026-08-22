@@ -6,13 +6,6 @@ import type { Chunk, DocMeta, AuthorityTier } from '../types.js';
 
 export const KB_DIR = 'knowledge-base';
 
-/**
- * A content hash of every markdown file in the corpus.
- *
- * Stored in the built index so a cached index can be recognised as stale. The
- * index used to record the constant string 'knowledge-base', which nothing read,
- * so an edited document was served from the old index forever.
- */
 export function corpusFingerprint(kbDir: string = KB_DIR): string {
   const h = createHash('sha256');
   for (const file of readdirSync(kbDir).filter((f) => f.endsWith('.md')).sort()) {
@@ -22,7 +15,6 @@ export function corpusFingerprint(kbDir: string = KB_DIR): string {
   return h.digest('hex').slice(0, 16);
 }
 
-/** Turn a heading into a stable url-safe fragment. */
 function slug(heading: string): string {
   return heading
     .toLowerCase()
@@ -30,14 +22,6 @@ function slug(heading: string): string {
     .replace(/^-|-$/g, '');
 }
 
-/**
- * Split one markdown document into chunks at every `##` heading.
- *
- * The supplied documents are short and their headings are meaningful
- * ("Standard return window", "Canada delivery estimate"), so a heading is a
- * better chunk boundary here than a fixed token window. It also gives every
- * chunk a real heading to cite, which the assignment requires.
- */
 function splitByHeading(body: string): Array<{ heading: string; text: string }> {
   const lines = body.split('\n');
   const sections: Array<{ heading: string; text: string[] }> = [];
@@ -50,7 +34,6 @@ function splitByHeading(body: string): Array<{ heading: string; text: string }> 
       if (current.text.join('').trim()) sections.push(current);
       current = { heading: h2[1].trim(), text: [] };
     } else if (h1) {
-      // The H1 repeats the document title; keep any preamble under "Overview".
       continue;
     } else {
       current.text.push(line);
@@ -61,13 +44,6 @@ function splitByHeading(body: string): Array<{ heading: string; text: string }> 
   return sections.map((s) => ({ heading: s.heading, text: s.text.join('\n').trim() }));
 }
 
-/**
- * Decide whether a document may be cited to a customer.
- *
- * This is deliberately ordinary code rather than a model judgement. The corpus
- * contains a superseded returns policy and an unapproved migration scratchpad,
- * and neither must ever be able to win a retrieval race.
- */
 export function classify(meta: DocMeta, supersededIds: Set<string>): { tier: AuthorityTier; reason: string } {
   if (meta.customer_answering === false) {
     return { tier: 'excluded', reason: 'front matter sets customer_answering: false' };
@@ -87,7 +63,6 @@ export function classify(meta: DocMeta, supersededIds: Set<string>): { tier: Aut
   return { tier: 'authoritative', reason: 'active, official, customer facing' };
 }
 
-/** Read every knowledge-base document and return heading-level chunks. */
 export function loadCorpus(kbDir: string = KB_DIR): Chunk[] {
   const files = readdirSync(kbDir).filter((f) => f.endsWith('.md')).sort();
   const parsed = files.map((file) => {
@@ -96,8 +71,6 @@ export function loadCorpus(kbDir: string = KB_DIR): Chunk[] {
     return { file, meta: data as DocMeta, content };
   });
 
-  // A document is superseded when any other document claims to supersede it,
-  // or when it names its own successor. Both directions appear in this corpus.
   const supersededIds = new Set<string>();
   for (const d of parsed) {
     if (d.meta.supersedes) supersededIds.add(d.meta.supersedes);
@@ -123,7 +96,6 @@ export function loadCorpus(kbDir: string = KB_DIR): Chunk[] {
   return chunks;
 }
 
-/** The internal escalation rules are injected into the system prompt, not retrieved. */
 export function loadAgentPolicy(chunks: Chunk[]): string {
   return chunks
     .filter((c) => c.tier === 'agent-policy')

@@ -17,7 +17,6 @@ export interface AgentReply {
   trace: Trace;
 }
 
-/** Guards against a runaway tool loop. Two rounds is ample for one order question. */
 const MAX_TOOL_ROUNDS = 3;
 
 export class SupportAgent {
@@ -27,8 +26,6 @@ export class SupportAgent {
 
   constructor(retriever?: Retriever) {
     this.retriever = retriever ?? new Retriever();
-    // The escalation document is internal policy: it shapes behaviour and is
-    // never offered to the customer as a citation.
     this.systemPrompt = buildSystemPrompt(loadAgentPolicy(loadCorpus()));
   }
 
@@ -56,7 +53,6 @@ export class SupportAgent {
     };
 
     try {
-      // 1. Resolve follow-ups into a standalone query before retrieving.
       let searchQuery = userMessage;
       try {
         searchQuery = await rewriteQuery(history, userMessage, session.lastOrderId);
@@ -65,7 +61,6 @@ export class SupportAgent {
       }
       trace.rewritten_query = searchQuery;
 
-      // 2. Retrieve, with the authority gate already applied inside the retriever.
       const retrieval = await this.retriever.search(searchQuery);
       trace.retrieval = {
         used_embeddings: retrieval.usedEmbeddings,
@@ -82,7 +77,6 @@ export class SupportAgent {
         conflicts: retrieval.conflicts.map((c) => c.id),
       };
 
-      // 3. Build the turn. Retrieved text is labelled untrusted data.
       const sessionState = session.lastOrderId
         ? `<session_state>last_order_id_looked_up: ${session.lastOrderId}</session_state>\n`
         : '';
@@ -95,7 +89,6 @@ export class SupportAgent {
         },
       ];
 
-      // 4. Model loop, dispatching the order lookup tool when asked.
       let parsed = { answer: '', sources: [] as string[], handoff: false, handoff_reason: '' };
       for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
         const choice = await chat({ messages, tools: [ORDER_TOOL_SCHEMA], jsonMode: true });
@@ -142,13 +135,11 @@ export class SupportAgent {
         };
       }
 
-      // 5. Deterministic safety net before anything reaches the customer.
       const guard = guardOutput(parsed.answer);
       trace.guard = { safe: guard.safe, violations: guard.violations };
 
       const answer = guard.text;
       const handoff = parsed.handoff || guard.forcedHandoff;
-      // Only citable sources survive; a blocked answer keeps no citations.
       const sources = guard.safe ? parsed.sources : [];
 
       this.sessions.record(sessionId, { role: 'user', content: userMessage });

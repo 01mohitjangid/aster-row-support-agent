@@ -5,13 +5,6 @@ import { SupportAgent } from './agent/agent.js';
 import { formatTrace } from './observability/trace.js';
 import { runtimeConfig } from './config/env.js';
 
-/**
- * Minimal terminal interface.
- *
- * The three things the assignment asks a customer to be able to see — the
- * answer, its sources, and whether a human is needed — are printed as separate
- * labelled lines rather than buried in prose.
- */
 const HELP = `
 Aster & Row support agent
   /debug     toggle the full structured trace for each turn

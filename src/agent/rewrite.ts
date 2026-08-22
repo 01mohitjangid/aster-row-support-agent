@@ -1,13 +1,6 @@
 import { chat } from './llm.js';
 import type { SessionTurn } from '../session/session.js';
 
-/**
- * Turn a follow-up into a standalone search query.
- *
- * Retrieval sees one query at a time, so "What about Canada?" would otherwise
- * match nothing useful. This runs only when there is history, so the first turn
- * of every conversation costs nothing extra.
- */
 export async function rewriteQuery(
   history: SessionTurn[],
   userMessage: string,

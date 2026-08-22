@@ -59,8 +59,6 @@ describe('Retriever recall with expansion', () => {
 
 describe('expandQuery — multi-word customer phrases', () => {
   it('bridges "send back" to the returns vocabulary', () => {
-    // Regression: the map keyed this as "send-back", which the tokenizer only
-    // ever produces when the customer literally types the hyphen.
     expect(expandQuery('I want to send it back')).toMatch(/return/i);
     expect(expandQuery('how many days do I have to send something back')).toMatch(/return/i);
   });
@@ -70,17 +68,12 @@ describe('expandQuery — multi-word customer phrases', () => {
   });
 
   it('spans a two-modifier noun phrase', () => {
-    // Pins PHRASE_WINDOW. These sit at distance 3, which is ordinary customer
-    // wording; at a window of 2 all three stop matching and nothing else in the
-    // suite goes red, which is how the constant drifted the wrong way once.
     expect(expandQuery('how do I send my damaged item back')).toMatch(/return/i);
     expect(expandQuery('send the whole order back')).toMatch(/return/i);
     expect(expandQuery('I need to send my broken tumbler back')).toMatch(/return/i);
   });
 
   it('reaches the same entry from the hyphenated spelling', () => {
-    // tokenize() keeps internal hyphens, so "send-back" is a single token and
-    // would miss the two-word entry unless the sequence splits on the hyphen.
     expect(expandQuery('what is the send-back window')).toMatch(/return/i);
     expect(expandQuery('was there a price-drop last week')).toMatch(/price adjustment/i);
   });

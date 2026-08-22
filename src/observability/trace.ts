@@ -25,13 +25,11 @@ export interface Trace {
 const LOG_DIR = 'logs';
 const LOG_FILE = `${LOG_DIR}/traces.jsonl`;
 
-/** Append one structured trace line. Only sanitised tool output ever reaches this. */
 export function writeTrace(t: Trace): void {
   try {
     mkdirSync(LOG_DIR, { recursive: true });
     appendFileSync(LOG_FILE, JSON.stringify(t) + '\n', 'utf8');
   } catch {
-    // Logging must never break a customer conversation.
   }
 }
 

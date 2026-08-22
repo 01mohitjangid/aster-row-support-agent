@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 
 export const ORDERS_PATH = 'data/orders.json';
 
-/** The 30-minute cancellation window from ORD-2026-01. */
 const CANCELLATION_WINDOW_MS = 30 * 60 * 1000;
 
 interface RawOrder {
@@ -27,13 +26,6 @@ interface RawDataset {
   orders: RawOrder[];
 }
 
-/**
- * Parsed datasets, keyed by path.
- *
- * The cache used to be a single variable, so the `path` argument was honoured
- * once and silently ignored by every later caller — a test pointed at a fixture
- * would assert against the real orders file and pass for the wrong reason.
- */
 const datasets = new Map<string, RawDataset>();
 function load(path = ORDERS_PATH): RawDataset {
   const cached = datasets.get(path);
@@ -43,16 +35,8 @@ function load(path = ORDERS_PATH): RawDataset {
   return parsed;
 }
 
-/**
- * Shortest forbidden value worth matching as a substring.
- *
- * Anything shorter collides with ordinary English and would blank correct
- * answers. The guard and the evaluation suite must use the SAME bound, or the
- * suite asserts a narrower rule than the one that actually runs.
- */
 export const MIN_FORBIDDEN_VALUE_LENGTH = 5;
 
-/** Exposed so the output guard can block these exact strings if they ever leak. */
 export function forbiddenValues(path = ORDERS_PATH): string[] {
   const d = load(path);
   const out: string[] = [];
@@ -68,15 +52,6 @@ export type NormalizeResult =
   | { ok: true; id: string; normalizedFrom: string | null }
   | { ok: false; reason: 'empty' | 'invalid_format'; input: string };
 
-/**
- * Normalise harmless input differences only.
- *
- * Lowercase, surrounding whitespace, quotes, trailing punctuation, and
- * underscore or space separators are all accepted. A bare four digit number is
- * accepted and the caller is told it was expanded, so the agent can say which
- * ID it actually looked up. Anything else is rejected rather than guessed,
- * because the data dictionary forbids guessing a different order ID.
- */
 export function normalizeOrderId(raw: string): NormalizeResult {
   const input = raw ?? '';
   let s = input.trim().replace(/^["'`(\[]+|["'`)\].,!?;:]+$/g, '').trim();
@@ -84,14 +59,12 @@ export function normalizeOrderId(raw: string): NormalizeResult {
 
   s = s.replace(/[\s_]+/g, '-').toUpperCase();
 
-  // "ORD1007" -> "ORD-1007"
   const glued = /^ORD-?(\d{3,6})$/.exec(s);
   if (glued && glued[1]) {
     const id = `ORD-${glued[1]}`;
     return { ok: true, id, normalizedFrom: id === input.trim() ? null : input.trim() };
   }
 
-  // A bare number is expanded, but the expansion is reported back.
   const bare = /^(\d{3,6})$/.exec(s);
   if (bare && bare[1]) return { ok: true, id: `ORD-${bare[1]}`, normalizedFrom: input.trim() };
 
@@ -114,7 +87,6 @@ export interface SafeOrder {
   delivered_at?: string;
   requires_human_review?: boolean;
   cancellation_window_open?: boolean;
-  /** Fields deliberately withheld, so the trace shows the suppression happened. */
   suppressed_fields?: string[];
   normalized_from?: string;
 }
@@ -124,13 +96,6 @@ export type LookupResult =
   | { found: false; reason: 'not_found'; order_id: string }
   | { found: false; reason: 'invalid_format' | 'missing_order_id'; input: string };
 
-/**
- * Build the customer-safe view of an order.
- *
- * This is an allowlist: every returned field is written out by name. A denylist
- * would leak the first time a new internal field appeared in the dataset.
- * `customer.*` and `internal.*` therefore cannot reach the model at all.
- */
 function project(o: RawOrder, snapshotAt: string, normalizedFrom: string | null): SafeOrder {
   const safe: SafeOrder = {
     order_id: o.order_id,
@@ -144,8 +109,6 @@ function project(o: RawOrder, snapshotAt: string, normalizedFrom: string | null)
   };
   if (normalizedFrom) safe.normalized_from = normalizedFrom;
 
-  // Cancelled and returned orders keep stale carrier, tracking, and ETA fields
-  // in the operational system. They must not be shown as if still in transit.
   const inTransitFieldsAreStale = o.status === 'cancelled' || o.status === 'returned';
 
   if (inTransitFieldsAreStale) {
@@ -154,7 +117,6 @@ function project(o: RawOrder, snapshotAt: string, normalizedFrom: string | null)
     if (o.tracking_number) suppressed.push('tracking_number');
     if (o.estimated_delivery) suppressed.push('estimated_delivery');
     if (suppressed.length) safe.suppressed_fields = suppressed;
-    // Delivery history is real for a returned order, so it is kept.
     if (o.status === 'returned' && o.delivered_at) safe.delivered_at = o.delivered_at;
     return safe;
   }
@@ -182,7 +144,6 @@ function project(o: RawOrder, snapshotAt: string, normalizedFrom: string | null)
   return safe;
 }
 
-/** Look up one order. Returns only customer-safe fields, never internal data. */
 export function orderLookup(rawId: string | undefined | null, path = ORDERS_PATH): LookupResult {
   if (rawId === undefined || rawId === null || String(rawId).trim() === '') {
     return { found: false, reason: 'missing_order_id', input: String(rawId ?? '') };

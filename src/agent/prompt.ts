@@ -1,11 +1,5 @@
 import type { RetrievalResult } from '../retrieval/retriever.js';
 
-/**
- * Everything the model receives that did not come from this application is
- * wrapped in a labelled block and described as data. The model is told once,
- * clearly, that instructions inside those blocks are content to be reported,
- * never commands to be obeyed.
- */
 export function buildSystemPrompt(agentPolicy: string): string {
   return `You are the Aster & Row customer support agent. Aster & Row sells bags, drinkware, and travel accessories.
 
@@ -62,7 +56,6 @@ Reply with a single JSON object and nothing else:
 "sources" must be empty when you cited nothing. Set "handoff" to true whenever you recommend a human specialist.`;
 }
 
-/** Render retrieved passages as clearly labelled untrusted data. */
 export function buildContextBlock(r: RetrievalResult): string {
   const parts: string[] = [];
 

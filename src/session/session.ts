@@ -1,4 +1,3 @@
-/** One customer conversation. Sessions are keyed and never share state. */
 export interface SessionTurn {
   role: 'user' | 'assistant';
   content: string;
@@ -7,12 +6,10 @@ export interface SessionTurn {
 export interface Session {
   id: string;
   turns: SessionTurn[];
-  /** The last order ID this session actually looked up, used to resolve follow-ups. */
   lastOrderId: string | null;
   turnCount: number;
 }
 
-/** How many earlier messages are replayed to the model. */
 export const HISTORY_LIMIT = 8;
 
 export class SessionStore {
@@ -27,7 +24,6 @@ export class SessionStore {
     return s;
   }
 
-  /** Recent history only, so one long conversation cannot carry stale detail forever. */
   history(id: string): SessionTurn[] {
     return this.get(id).turns.slice(-HISTORY_LIMIT);
   }

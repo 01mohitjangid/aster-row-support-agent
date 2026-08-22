@@ -1,12 +1,5 @@
 import { config } from 'dotenv';
 
-/**
- * Load `.env` before anything reads process.env.
- *
- * Every entry point imports this module first. Modules that need a model name
- * or a key read it lazily inside a function rather than at import time, so a
- * missed import order can never silently fall back to a default.
- */
 config();
 
 export interface RuntimeConfig {
@@ -27,7 +20,6 @@ export function runtimeConfig(): RuntimeConfig {
   };
 }
 
-/** Throws with a setup hint rather than a raw SDK error. */
 export function requireApiKey(): string {
   const key = runtimeConfig().apiKey;
   if (!key) {

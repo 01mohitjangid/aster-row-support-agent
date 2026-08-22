@@ -1,12 +1,5 @@
 import type { Chunk, ConflictRecord } from '../types.js';
 
-/**
- * One side of a known contradiction.
- *
- * `patterns` are matched against the chunk text. `quote` is the short phrase
- * shown to the customer so the agent can report both positions verbatim instead
- * of paraphrasing one of them away.
- */
 export interface ConflictPole {
   label: string;
   quote: string;
@@ -16,21 +9,12 @@ export interface ConflictPole {
 export interface ConflictRule {
   id: string;
   topic: string;
-  /** The claim only counts when the chunk is actually about this subject. */
   subject: RegExp;
-  /** Query phrases that should make the retriever re-check this conflict. */
   triggers: string[];
   poles: [ConflictPole, ConflictPole];
   safest_interim: string;
 }
 
-/**
- * Contradictions worth detecting between *active, official* documents.
- *
- * Superseded and unapproved documents are not conflicts — the authority gate
- * already removes them, and a removed document has no standing to disagree with
- * anything. Only a genuine disagreement between two live policies belongs here.
- */
 export const CONFLICT_RULES: ConflictRule[] = [
   {
     id: 'breeze-tumbler-dishwasher',
@@ -54,7 +38,6 @@ export const CONFLICT_RULES: ConflictRule[] = [
   },
 ];
 
-/** A chunk is "about" a subject if its document title, heading, or body says so. */
 function subjectMatches(rule: ConflictRule, c: Chunk): boolean {
   return rule.subject.test(`${c.meta.title ?? ''} ${c.heading} ${c.text}`);
 }
@@ -63,13 +46,6 @@ function poleMatches(pole: ConflictPole, c: Chunk): boolean {
   return pole.patterns.some((p) => p.test(c.text));
 }
 
-/**
- * Find contradictions that two citable documents genuinely assert.
- *
- * This is ordinary code on purpose. The agent is told to surface conflicts, but
- * an instruction is not a detector: if neither side is flagged before the model
- * runs, the model quietly picks whichever passage it saw first.
- */
 export function detectCorpusConflicts(chunks: Chunk[]): ConflictRecord[] {
   const citable = chunks.filter((c) => c.tier === 'authoritative');
   const out: ConflictRecord[] = [];
@@ -80,7 +56,6 @@ export function detectCorpusConflicts(chunks: Chunk[]): ConflictRecord[] {
     const sideA = onTopic.filter((c) => poleMatches(poleA, c));
     const sideB = onTopic.filter((c) => poleMatches(poleB, c));
 
-    // The same document restating itself is not a conflict.
     let pair: [Chunk, Chunk] | null = null;
     for (const a of sideA) {
       const b = sideB.find((x) => x.file !== a.file);

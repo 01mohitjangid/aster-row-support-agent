@@ -3,12 +3,6 @@ import { SupportAgent } from '../agent/agent.js';
 import { formatTrace } from '../observability/trace.js';
 import { runtimeConfig } from '../config/env.js';
 
-/**
- * A scripted walkthrough of the five scenes the README demo has to show.
- *
- * Each scene is a real conversation against the real agent — nothing here is
- * replayed or stubbed — so recording the demo is one command.
- */
 interface Scene {
   title: string;
   session: string;

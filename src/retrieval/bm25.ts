@@ -1,5 +1,3 @@
-
-/** Very small English stop list. The corpus is tiny, so this is enough. */
 const STOP = new Set(
   ('a an the and or but if of to in on at for with is are was were be been do does did i my me you your it its this ' +
    'that these those as by from can could will would should may might have has had not no so than then there here ' +
@@ -7,14 +5,6 @@ const STOP = new Set(
     .split(' '),
 );
 
-/**
- * Light stemming so "returns"/"returned"/"returning" collide with "return".
- *
- * Porter step 1b is included on purpose. Without it "shipping" stems to "shipp"
- * while "ship" stays "ship", so a customer asking "do you ship internationally"
- * shared no token at all with the shipping policy. The l/s/z exemption is what
- * keeps "called" from collapsing onto "cal".
- */
 function stem(w: string): string {
   let s = w.replace(/(ies)$/, 'y').replace(/(sses|shes|ches|xes)$/, (m) => m.slice(0, -2));
 
@@ -23,10 +13,6 @@ function stem(w: string): string {
     s = /([^aeiou])\1$/.test(stripped) && !/(ll|ss|zz)$/.test(stripped) ? stripped.slice(0, -1) : stripped;
   }
 
-  // "internationally" -> "international". The remainder has to look like a word
-  // on its own: long enough, and ending in a consonant. Without the length bound
-  // "supply" and "comply" are cut to "supp"/"comp"; without the vowel check
-  // "family" is cut to "fami".
   const deAdverb = s.replace(/ly$/, '');
   if (deAdverb !== s && deAdverb.length >= 5 && /[^aeiou]$/.test(deAdverb)) s = deAdverb;
 
@@ -40,7 +26,6 @@ export function tokenize(text: string): string[] {
     const clean = w.replace(/^[.-]+|[.-]+$/g, '');
     if (!clean || STOP.has(clean)) continue;
     out.push(stem(clean));
-    // Keep the raw form too, so exact strings like "45" or "$6.95" still match.
     if (stem(clean) !== clean) out.push(clean);
   }
   return out;
@@ -49,7 +34,6 @@ export function tokenize(text: string): string[] {
 const K1 = 1.5;
 const B = 0.75;
 
-/** Anything with a heading and a body can be scored: a chunk or a whole document. */
 export interface Scorable {
   heading: string;
   text: string;
@@ -61,7 +45,6 @@ export class Bm25 {
   private avgLen = 0;
 
   constructor(private chunks: Scorable[]) {
-    // The heading is repeated so that a heading match counts for more.
     this.docs = chunks.map((c) => tokenize(`${c.heading} ${c.heading} ${c.text}`));
     for (const d of this.docs) {
       for (const t of new Set(d)) this.df.set(t, (this.df.get(t) ?? 0) + 1);
@@ -69,7 +52,6 @@ export class Bm25 {
     this.avgLen = this.docs.reduce((a, d) => a + d.length, 0) / Math.max(1, this.docs.length);
   }
 
-  /** Returns a raw BM25 score per chunk, aligned to the constructor order. */
   score(query: string): number[] {
     const q = tokenize(query);
     const N = this.docs.length;

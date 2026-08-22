@@ -31,7 +31,6 @@ describe('privacy: internal fields can never escape', () => {
       expect(res.found).toBe(true);
       const json = JSON.stringify(res);
       for (const v of forbidden) {
-        // Risk scores are short numbers; check them as standalone JSON values.
         if (/^\d{1,3}$/.test(v)) continue;
         expect(json.includes(v), `order ORD-${n} leaked "${v.slice(0, 40)}"`).toBe(false);
       }
@@ -130,8 +129,6 @@ describe('the dataset path parameter', () => {
   const FIXTURE = 'src/tools/__tests__/fixtures/orders-fixture.json';
 
   it('reads the file it was given, not whichever file was loaded first', () => {
-    // Regression: load() memoised into a module-level variable that was not keyed
-    // by path, so the second caller silently got the first caller's dataset.
     expect(orderLookup('ORD-1007').found).toBe(true);
     const fixture = orderLookup('ORD-7001', FIXTURE);
     expect(fixture.found).toBe(true);

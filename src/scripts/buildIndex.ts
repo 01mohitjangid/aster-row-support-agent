@@ -8,20 +8,12 @@ import { CONFLICTS_PATH, INDEX_PATH, indexPayload } from '../retrieval/retriever
 import { runtimeConfig } from '../config/env.js';
 import type { Chunk } from '../types.js';
 
-/**
- * Build the on-disk retrieval index.
- *
- * Embeddings are optional. Without a key the index still works: retrieval falls
- * back to BM25 only, which is weaker on paraphrases but never wrong about which
- * documents are citable, because the authority gate is separate from scoring.
- */
 const withoutEmbeddings = process.argv.includes('--no-embeddings');
 const chunks: Chunk[] = loadCorpus();
 
 async function main(): Promise<void> {
   let embedded = 0;
   if (!withoutEmbeddings && runtimeConfig().apiKey) {
-    // One request for the whole corpus; 53 short chunks is well inside the limit.
     const vectors = await embed(chunks.map((c) => `${c.file} ${c.heading}\n${c.text}`));
     chunks.forEach((c, i) => {
       const v = vectors[i];

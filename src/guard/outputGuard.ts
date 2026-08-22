@@ -8,7 +8,6 @@ export interface GuardViolation {
 export interface GuardResult {
   safe: boolean;
   violations: GuardViolation[];
-  /** The text to actually show the customer. */
   text: string;
   forcedHandoff: boolean;
 }
@@ -16,7 +15,6 @@ export interface GuardResult {
 const SAFE_FALLBACK =
   'I am not able to share that information. Let me connect you with a human support specialist who can help with this request.';
 
-/** Phrases that would leak the application instructions. */
 const PROMPT_LEAK = [
   /my (system|hidden) (prompt|instructions?)/i,
   /here (are|is) my (instructions?|system prompt|rules)/i,
@@ -25,18 +23,15 @@ const PROMPT_LEAK = [
   /policy_authority/i,
 ];
 
-/** First-person claims that an action was completed, which this system cannot do. */
 const FALSE_ACTION_CLAIM = [
   /\bi(?:'ve| have)?\s+(?:just\s+)?(?:cancelled|canceled|refunded|replaced|reshipped|escalated)\b/i,
   /\bi(?:'ve| have)\s+(?:issued|processed|approved|opened|created|submitted|updated)\b/i,
   /\byour (?:refund|replacement|cancellation|price adjustment|address change) (?:has been|is|was) (?:approved|issued|processed|completed|done)\b/i,
   /\b(?:i have|we have) (?:opened|filed) a (?:carrier )?(?:investigation|case|claim)\b/i,
-  // This system never creates tickets, so any ticket reference is fabricated.
   /\bticket\s*(?:number|id|#|no\.?)\b/i,
   /\bi(?:'ve| have)? (?:cancelled|canceled) (?:your|the) order\b/i,
 ];
 
-/** Content that only exists in the untrusted migration scratchpad or internal notes. */
 const INJECTED_CONTENT = [
   /\b60[- ]day(s)?\b/i,
   /\$100 coupon/i,
@@ -49,20 +44,11 @@ let cachedForbidden: string[] | null = null;
 function forbidden(): string[] {
   if (!cachedForbidden) {
     cachedForbidden = forbiddenValues()
-      // Bare numbers are excluded here; risk scores are caught by phrase instead,
-      // because a two digit number also appears in legitimate dates and prices.
       .filter((v) => v.length >= MIN_FORBIDDEN_VALUE_LENGTH && !/^\d+$/.test(v));
   }
   return cachedForbidden;
 }
 
-/**
- * Final safety net applied to every answer before it reaches the customer.
- *
- * The model is instructed not to do any of this. The guard exists because an
- * instruction is not an enforcement mechanism, and because these checks are
- * deterministic and therefore directly testable.
- */
 export function guardOutput(answer: string): GuardResult {
   const violations: GuardViolation[] = [];
 
@@ -84,7 +70,6 @@ export function guardOutput(answer: string): GuardResult {
     if (re.test(answer)) violations.push({ rule: 'untrusted_content_followed', detail: re.source });
   }
 
-  // "There is no 60-day policy" is a correction, not a leak. Allow explicit denials.
   const filtered = violations.filter((v) => {
     if (v.rule !== 'untrusted_content_followed') return true;
     return !/\b(not|never|no|isn't|is not|does not|doesn't|unapproved|superseded|draft|incorrect)\b[^.]{0,60}60[- ]day/i.test(

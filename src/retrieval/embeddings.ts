@@ -1,7 +1,6 @@
 import OpenAI from 'openai';
 import { requireApiKey, runtimeConfig } from '../config/env.js';
 
-/** Read lazily so `.env` loading in an entry point is always in time. */
 export function embedModel(): string {
   return runtimeConfig().embedModel;
 }
@@ -15,7 +14,6 @@ function openai(): OpenAI {
   return client;
 }
 
-/** Embed a batch of strings. The corpus is embedded once and cached on disk. */
 export async function embed(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
   const res = await openai().embeddings.create({ model: embedModel(), input: texts });
