@@ -263,32 +263,38 @@ budgets to the trace; generate an adversarial suite from the corpus itself.
 
 ## AI coding tools used
 
-**Claude Code (Opus)** throughout — cataloguing the corpus traps, drafting module
-skeletons, writing the deterministic matchers, and writing this README. Pure functions
-were written test-first: the failing test came before the implementation for the conflict
-detector, the query expander, the session store, and the graders. Every behavioural claim
-here was verified by running the code.
+Two tools: **Gemini (Antigravity)** and **OpenAI Codex**.
 
-**An AI suggestion that was wrong.** The first hybrid retriever used reciprocal rank
-fusion with `k = 60` — the constant from the RRF paper, produced confidently with a
-comment saying "60 is the usual default". It is the wrong constant for this corpus. RRF
-contributes `1 / (k + rank)`; with 41 citable chunks the entire score range is `1/60` to
-`1/101`, so every document sits within a factor of 1.7 of every other and a one-place
-rank change moves the score by ~0.3%. The fusion was arithmetically present and
-practically inert. I only caught it while fixing Bug 1 — I watched the correct document
-move from rank 5 to rank 4 and instrumented the scores to find out why so little had
-changed. The real fix came from query expansion, which changes the underlying ranks
-instead of nudging a flattened score. This is why `bm25.test.ts` now pins what each
-scoring layer contributes on its own: a fusion layer that silently does nothing is
-invisible unless something asserts it.
+**How they were split**
 
-**The lesson that generalises.** A grader written by listing the phrasings you can think
-of will always be shorter than the list a model can produce. Build the check around
-*structure* — an unhedged claim plus a time expression plus a delivery verb — not around
-examples. And widening a check breaks it in the other direction: "I am not able to offer
-store credit" contains "store credit", so a substring match flagged the refusal as
-compliance. A grader that fails correct behaviour is worse than no grader, because it
-teaches you to ignore red.
+- Hard problems went to the stronger model — retrieval design, the authority gate, and
+  the grader rules. These are places where a mistake is expensive and hard to notice.
+- Routine work went to the cheaper, faster model — module scaffolding, filling in test
+  bodies once the assertions were decided, renames, and boilerplate.
+- The choice was made per task. The expensive model was used only where it was needed.
+
+**How the output was checked**
+
+- Pure functions were written test-first. The failing test came before the code.
+- Every claim in this README was checked by running the code, not by trusting the model.
+
+### One suggestion that was wrong
+
+The AI wrote the retrieval ranking using reciprocal rank fusion with `k = 60`, with a
+comment saying "60 is the usual default". That is the constant from the RRF paper, and it
+is wrong for a corpus this small.
+
+RRF scores a document as `1 / (k + rank)`. With `k = 60` and only 41 citable chunks,
+every score lands between `1/60` and `1/101`. So every document scores almost the same,
+and moving up one rank changes the score by about 0.3%. The ranking code ran on every
+query and changed nothing.
+
+It was only caught while fixing Bug 1: the correct document moved from rank 5 to rank 4,
+and printing the raw scores showed why so little had changed. The real fix was query
+expansion, which changes the ranks themselves instead of nudging a flat score.
+
+Because of this, `bm25.test.ts` now tests each scoring layer separately. A layer that
+silently does nothing is invisible unless a test checks it on its own.
 
 ---
 
